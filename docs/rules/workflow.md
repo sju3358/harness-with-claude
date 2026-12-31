@@ -9,6 +9,7 @@
 | 요구사항 | `REQ-###` | `docs/requirements.md` 표 | `REQ-001` |
 | feature | `F-##` | `docs/prd/00-overview.md` feature 목록 | `F-01` |
 | API | `API-###` | `docs/api/openapi.json` `operationId` (feature 명세 API 표가 feature·REQ 연결) | `API-007` |
+| Socket.IO 이벤트 | `EVT-###` | `docs/api/openapi.json` `x-socket-io` | `EVT-002` |
 | 테스트 케이스 | `TC-F##-##` | `artifacts/work/F-##/PLAN.md` | `TC-F01-03` |
 
 - ID는 한번 정하면 바꾸거나 재사용하지 않는다. 삭제된 요구사항은 행을 지우지 않고 상태를 `삭제`로 바꾼다.

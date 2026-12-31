@@ -53,6 +53,7 @@ model: opus
    - `node scripts/check-openapi.mjs`를 실행해 통과하는지. 실패는 `차단`. 통과해도 설명·예시가 의미 없는 채움말이면 `차단`
    - REST 필드 상세가 README와 `openapi.json`에 중복되지 않는지, 다른 문서를 가리키거나 REQ·feature·TC ID, 내부 구현이 들어 있지 않은지. 위반은 `차단`
    - `openapi.json`이 없는 이전 형식 프로젝트면 위 두 항목 대신 README만으로 연동할 수 있는지(자체 완결) 봅니다
+   - PRD에 있는 Socket.IO 이벤트가 `openapi.json`의 `x-socket-io`에 모두 있는지
    - feature 명세 "Mock 동작"에 이 feature의 모든 API·이벤트가 있는지
 
 ## 출력

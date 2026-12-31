@@ -80,6 +80,19 @@ const project = (spec = sampleSpec(), extra = "") => {
   return dir;
 };
 
+// 정상 Socket.IO 명세를 넣은 뒤 fn으로 바꾼다
+const withSocket = (fn = () => {}) => (s) => {
+  const example = { id: 1, name: "샘플", memo: null, createdAt: "2026-01-01T09:00:00+09:00" };
+  s["x-socket-io"] = {
+    clientVersion: "4.x", description: "토큰을 auth.token으로 보낸다.",
+    events: [
+      { id: "EVT-001", name: "sample:changed", direction: "server-to-client", "x-api-status": "신규", summary: "샘플 변경", description: "샘플이 바뀔 때마다 보낸다.", schema: { $ref: "#/components/schemas/Sample" }, example },
+      { id: "EVT-002", name: "sample:watch", direction: "client-to-server", "x-api-status": "신규", summary: "샘플 구독", description: "화면을 열 때 보낸다.", schema: { type: "integer" }, example: 1, ack: { description: "구독 결과", schema: { type: "boolean" }, example: true } },
+    ],
+  };
+  fn(s["x-socket-io"], s["x-socket-io"].events);
+};
+
 const mutate = (fn) => {
   const s = sampleSpec();
   fn(s, s.paths["/api/v1/samples/{id}"].get);
@@ -104,11 +117,22 @@ const lintCases = [
   ["이벤트 누락", (s) => { delete s.paths["/api/v1/stream"].get.responses[200].content["text/event-stream"]["x-events"]; }],
   ["버전", (s) => { s.info.version = "0.2"; }],
   ["인증 누락", (s) => delete s.security],
+  ["누락", withSocket((io) => delete io.clientVersion)],
+  ["이벤트 누락", withSocket((io) => { io.events = {}; })],
+  ["이벤트 누락", withSocket((io) => delete io.events)],
+  ["ID 오류", withSocket((io, ev) => { ev[0].id = "API-003"; })],
+  ["ID 중복", withSocket((io, ev) => { ev[1].id = "EVT-001"; })],
+  ["이벤트 방향", withSocket((io, ev) => { ev[0].direction = "수신"; })],
+  ["이벤트 중복", withSocket((io, ev) => { Object.assign(ev[1], { name: ev[0].name, direction: ev[0].direction }); })],
+  ["예시 불일치", withSocket((io, ev) => { ev[0].example.id = "1"; })],
+  ["예시 불일치", withSocket((io, ev) => { ev[1].ack.example = "ok"; })],
 ];
 
 const lintTests = async () => {
   const ok = await node(project(), "check-openapi.mjs");
   check("명세 검사: 정상 명세 통과", ok.code === 0, ok.out);
+  const socket = await node(project(mutate(withSocket())), "check-openapi.mjs");
+  check("명세 검사: Socket.IO 이벤트 통과", socket.code === 0 && socket.out.includes("API 2건, Socket.IO 이벤트 2건"), socket.out);
   await Promise.all(lintCases.map(async ([kind, fn], i) => {
     const r = await node(project(mutate(fn)), "check-openapi.mjs");
     check(`명세 검사: ${kind} (${i + 1})`, r.code === 1 && r.out.includes(`[${kind}]`), r.out);
@@ -139,6 +163,8 @@ const compareTests = async () => {
 const mockTests = async () => {
   const ok = await node(project(), "check-mock.mjs");
   check("Mock 검증: 정상 서버 통과", ok.code === 0 && ok.out.includes("API 2건, 호출 3회"), ok.out);
+  const socket = await node(project(mutate(withSocket())), "check-mock.mjs");
+  check("Mock 검증: Socket.IO 이벤트는 직접 확인으로 안내", socket.code === 0 && socket.out.includes("[직접 확인 필요] EVT-001 sample:changed"), socket.out);
   const cases = [["crash", "기동 실패"], ["header", "헤더 없음"], ["type", "명세 불일치"], ["missing", "명세 불일치"], ["extra", "명세 불일치"], ["status", "상태 코드"], ["event", "이벤트"]];
   await Promise.all(cases.map(async ([bug, kind]) => {
     const r = await node(project(), "check-mock.mjs", [], { BUG: bug });

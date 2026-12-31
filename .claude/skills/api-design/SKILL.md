@@ -24,12 +24,12 @@ description: PRD(기능 명세·공통 사항)를 바탕으로 프론트엔드�
 - feature 명세 API 표의 API마다 `paths`에 작성한다. feature 명세 API 표가 API ↔ feature ↔ REQ 연결의 원본이다. 명세에는 REQ·feature를 적지 않고, feature 명세에는 필드 상세를 적지 않는다.
 - 프론트가 "이 필드가 없을 수도 있나?"를 물을 필요가 없어야 한다. 정상 예시와 발생 가능한 에러 예시를 모두 넣는다. 이 정의가 `mock-verify`의 기준이 된다.
 - PRD에 없는 필드·API를 임의로 추가하지 않는다. 필요하면 사용자에게 제안하고, 받아들여지면 PRD에도 반영한다.
-- Socket.IO 등 OpenAPI로 표현하지 못하는 이벤트는 README 2절에 이벤트마다 이름, 방향, 보내는 시점, 필드, 예시를 적는다.
+- Socket.IO 이벤트는 `openapi.json`의 `x-socket-io`에 적는다(`docs/rules/api-spec.md` "Socket.IO"). README에 이벤트 상세가 남아 있으면 옮기고 지운다. PRD나 코드에 Socket.IO가 있는데 `x-socket-io`가 없으면 누락이다.
 
 ## 3. 수정일 때
 
-- 바꾸는 API의 `x-api-status`를 `변경`으로, 없애는 것은 `폐기 예정` 또는 `폐기`로 바꾼다. 명세에서 지우지 않는다.
-- README "변경 이력"에 버전, 일자, API ID, 바꾸기 전 → 후, 프론트 영향(`없음`·`추가 대응`·`수정 필요`)을 적는다. 변경 근거(REQ, 요청 번호)는 PRD 변경 이력에 적는다.
+- 바꾸는 API나 이벤트의 `x-api-status`를 `변경`으로, 없애는 것은 `폐기 예정` 또는 `폐기`로 바꾼다. 명세에서 지우지 않는다.
+- README "변경 이력"에 버전, 일자, API·이벤트 ID, 바꾸기 전 → 후, 프론트 영향(`없음`·`추가 대응`·`수정 필요`)을 적는다. 변경 근거(REQ, 요청 번호)는 PRD 변경 이력에 적는다.
 - README의 `- 버전:`과 `info.version`을 함께 올린다.
 
 ## 4. 마무리
@@ -37,5 +37,5 @@ description: PRD(기능 명세·공통 사항)를 바탕으로 프론트엔드�
 - `node scripts/check-openapi.mjs`가 `문제 없음`이어야 한다. 규칙을 피하려고 의미 없는 설명이나 예시를 넣지 않는다.
 - `sh scripts/check-trace.sh prd`로 API ID ↔ feature 명세 연결 누락을 고친다.
 - 기존 프로젝트면 `node scripts/check-api.mjs`를 다시 실행해 결과를 보고한다(새로 설계한 API가 `미구현`으로 나오는 것은 정상).
-- 프론트 전달용 요약을 만든다: API 수, 신규·변경·폐기 목록, `수정 필요` 항목.
+- 프론트 전달용 요약을 만든다: API·이벤트 수, 신규·변경·폐기 목록, `수정 필요` 항목.
 - 다음 단계: `prd-verify`. 허브 게시는 `PRD 승인` 뒤에 한다(`api-publish`).

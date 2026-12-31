@@ -7,7 +7,7 @@
 // 문제가 하나라도 있으면 exit 1
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { examplesOf, hasSpec, loadSpec, operations, projectSetting, repoRoot, resolveRef, validate } from "./lib/openapi.mjs";
+import { examplesOf, hasSpec, loadSpec, operations, projectSetting, repoRoot, resolveRef, socketEvents, validate } from "./lib/openapi.mjs";
 
 const root = repoRoot();
 const READY_TIMEOUT = 180_000;
@@ -191,7 +191,9 @@ const call = async (at, op, req, expected) => {
 // 앞 요청이 바꾼 상태에 영향받지 않게 조회 → 등록·수정 → 삭제 순서로 호출
 const order = { GET: 0, POST: 1, PUT: 2, PATCH: 3, DELETE: 4 };
 const targets = operations(spec).filter((o) => o.status !== "폐기").sort((a, b) => order[a.method] - order[b.method]);
-if (!targets.length) report("API 없음", "명세에 호출할 API가 없음");
+const events = socketEvents(spec).filter((e) => e["x-api-status"] !== "폐기");
+for (const e of events) skipped.push(`${e.id} ${e.name}: Socket.IO 이벤트`);
+if (!targets.length && !events.length) report("API 없음", "명세에 호출할 API가 없음");
 for (const o of targets) {
   const at = `${o.id} ${o.method} ${o.path}`;
   const req = buildRequest(o);

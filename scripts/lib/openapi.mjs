@@ -82,6 +82,12 @@ export const operations = (spec) =>
     }),
   );
 
+// Socket.IO 이벤트 목록. OpenAPI에 표준 표기가 없어 최상위 확장 항목 x-socket-io에 적는다
+export const socketEvents = (spec) => {
+  const events = spec["x-socket-io"]?.events;
+  return Array.isArray(events) ? events.filter(isObject) : [];
+};
+
 // media type 객체의 예시를 [이름, 값] 목록으로. 이름 없는 example은 "default"
 export const examplesOf = (spec, media) => {
   if (!media) return [];

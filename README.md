@@ -260,6 +260,7 @@ Claude 계정 두 개를 번갈아 씁니다. 1번 계정의 토큰이 떨어지
 | 요구사항 | `REQ-###` | `docs/requirements.md` | PRD(feature 명세 API 표 포함), PLAN, 테스트 |
 | feature | `F-##` | `docs/prd/00-overview.md` | feature 명세 파일명, 작업 폴더, TC ID |
 | API | `API-###` | `docs/api/openapi.json`의 `operationId` | feature 명세 API 표(feature·REQ 연결의 원본), PLAN |
+| Socket.IO 이벤트 | `EVT-###` | `docs/api/openapi.json`의 `x-socket-io` | API 안내 변경 이력 |
 | 테스트 케이스 | `TC-F##-##` | `artifacts/work/F-##/PLAN.md` | 테스트 `@DisplayName`, `test-status.md` |
 
 ID는 바꾸거나 재사용하지 않습니다. 삭제된 요구사항은 행을 지우지 않고 상태를 `삭제`로 바꿉니다.
@@ -419,7 +420,7 @@ feat/ITD-1234 주문 조회 API 추가
 │   │   ├── 90-deploy-ops.md   배포·로깅·모니터링·롤백
 │   │   └── features/F-##.md   기능별 명세 (_template.md 복사)
 │   ├── api/openapi.json       API 명세 원본 (openapi.template.json 복사)
-│   ├── api/README.md          프론트 안내 (공통 규약·실시간 이벤트·변경 이력)
+│   ├── api/README.md          프론트 안내 (공통 규약·변경 이력)
 │   ├── traceability.md        요구사항 추적표 (검수 산출물)
 │   ├── verification/          PRD 검증 결과
 │   └── rules/                 workflow(절차 원본) · common · principles(개발 원칙) · git · api-spec · mock-mode

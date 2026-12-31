@@ -5,7 +5,7 @@
 // 문제가 하나라도 있으면 exit 1
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { API_STATUS, HTTP_METHODS, SPEC_PATH, duplicateKeys, examplesOf, hasSpec, isMain, loadSpec, operations, repoRoot, resolveRef, validate } from "./lib/openapi.mjs";
+import { API_STATUS, HTTP_METHODS, SPEC_PATH, duplicateKeys, examplesOf, hasSpec, isMain, loadSpec, operations, repoRoot, resolveRef, socketEvents, validate } from "./lib/openapi.mjs";
 
 const blank = (v) => typeof v !== "string" || !v.trim();
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -132,7 +132,34 @@ export const lintSpec = (spec, text, readme) => {
   for (const [path, item] of Object.entries(spec.paths ?? {})) {
     if (!HTTP_METHODS.some((m) => item?.[m])) report("빈 경로", path);
   }
-  return { problems, count: ops.length };
+
+  const socket = spec["x-socket-io"];
+  const events = socketEvents(spec);
+  if (socket !== undefined) {
+    if (blank(socket?.clientVersion)) report("누락", "x-socket-io.clientVersion");
+    if (blank(socket?.description)) report("누락", "x-socket-io.description");
+    if (!events.length || events.length !== socket.events.length) report("이벤트 누락", "x-socket-io.events는 이벤트 객체가 1개 이상인 배열");
+  }
+  const eventIds = new Set();
+  const eventNames = new Set();
+  for (const ev of events) {
+    const at = `${ev.id ?? "ID 없음"} ${ev.name ?? "이름 없음"}`;
+    if (!/^EVT-\d{3,}$/.test(ev.id ?? "")) report("ID 오류", `${at}: id는 EVT-### 형식`);
+    else if (eventIds.has(ev.id)) report("ID 중복", at);
+    eventIds.add(ev.id);
+    for (const k of ["name", "summary", "description"]) if (blank(ev[k])) report("누락", `${at}: ${k}`);
+    if (!["server-to-client", "client-to-server"].includes(ev.direction)) report("이벤트 방향", `${at}: direction은 server-to-client 또는 client-to-server`);
+    const key = `${ev.namespace ?? "/"} ${ev.direction} ${ev.name}`;
+    if (eventNames.has(key)) report("이벤트 중복", `${at}: 같은 namespace·방향·이름`);
+    eventNames.add(key);
+    if (!API_STATUS.includes(ev["x-api-status"])) report("API 상태", `${at}: x-api-status는 ${API_STATUS.join("·")} 중 하나`);
+    checkMedia(ev, at);
+    if (ev.ack !== undefined) {
+      if (blank(ev.ack?.description)) report("설명 누락", `${at} ack`);
+      checkMedia(ev.ack, `${at} ack`);
+    }
+  }
+  return { problems, count: ops.length, eventCount: events.length };
 };
 
 export const lintProject = (root) => {
@@ -150,9 +177,9 @@ export const lintProject = (root) => {
 };
 
 if (isMain(import.meta.url)) {
-  const { problems, count } = lintProject(repoRoot());
+  const { problems, count, eventCount = 0 } = lintProject(repoRoot());
   for (const p of problems) console.log(p);
-  console.log(`API ${count}건`);
+  console.log(`API ${count}건${eventCount ? `, Socket.IO 이벤트 ${eventCount}건` : ""}`);
   console.log(problems.length ? `문제 ${problems.length}건` : "문제 없음");
   process.exit(problems.length ? 1 : 0);
 }
