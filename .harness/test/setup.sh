@@ -82,6 +82,10 @@ cat > docs/project.md <<'EOF'
 
 - API 경로 접두어:
 
+## Mock 모드
+
+- Mock 모드: 해당 없음 (API 없는 샌드박스)
+
 ## 브랜치
 
 - 통합 브랜치: main

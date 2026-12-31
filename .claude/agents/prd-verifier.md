@@ -45,12 +45,15 @@ model: opus
 5. 미결 질문(Q-###)에 답이 없는데 PRD가 특정 답을 전제하고 있는지 찾습니다.
 6. feature 인수 조건이 테스트로 판정 가능한 문장인지 봅니다.
 7. API 문서를 봅니다.
-   - feature 명세의 API 표(ID·메서드·경로·REQ)와 `docs/api/README.md` 엔드포인트가 일대일로 맞는지
+   - feature 명세의 API 표(ID·메서드·경로·REQ)와 `docs/api/openapi.json`의 API(없으면 README 엔드포인트)가 일대일로 맞는지
    - 비즈니스 규칙·예외 상황이 요청 제약·에러 코드로 빠짐없이 옮겨졌는지(예: "재고 부족 시 거절" → 해당 에러 코드)
-   - `02-common.md` 규약(응답 포맷, 에러 코드, 날짜 형식)과 `docs/api/README.md`·각 엔드포인트가 같은 값인지
+   - `02-common.md` 규약(응답 포맷, 에러 코드, 날짜 형식)과 `docs/api/README.md`·`openapi.json`이 같은 값인지
    - 필드마다 타입·필수·null 가능이 비어 있지 않은지(프론트가 추측해야 하는 칸이 없는지)
    - 변경이면 `docs/api/README.md` "변경 이력"의 프론트 영향 분류가 맞는지(필드 삭제·타입 변경·필수 추가는 `수정 필요`)
-   - FE 전달용 한 장인지: `docs/api/`에 `README.md` 외 문서가 없는지, 다른 문서를 가리키는 문장·경로가 없는지(자체 완결), REQ·feature·TC ID나 내부 구현 같은 FE에 필요 없는 내용이 없는지. 위반은 `권고`가 아니라 `차단`
+   - `node scripts/check-openapi.mjs`를 실행해 통과하는지. 실패는 `차단`. 통과해도 설명·예시가 의미 없는 채움말이면 `차단`
+   - REST 필드 상세가 README와 `openapi.json`에 중복되지 않는지, 다른 문서를 가리키거나 REQ·feature·TC ID, 내부 구현이 들어 있지 않은지. 위반은 `차단`
+   - `openapi.json`이 없는 이전 형식 프로젝트면 위 두 항목 대신 README만으로 연동할 수 있는지(자체 완결) 봅니다
+   - feature 명세 "Mock 동작"에 이 feature의 모든 API·이벤트가 있는지
 
 ## 출력
 

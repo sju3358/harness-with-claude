@@ -1,4 +1,5 @@
-// API 문서(docs/api/README.md, FE 전달용 단일 문서)와 코드(Spring 컨트롤러 매핑)의 엔드포인트 목록을 기계적으로 비교
+// API 명세(docs/api/openapi.json)와 코드(Spring 컨트롤러 매핑)의 엔드포인트 목록을 기계적으로 비교
+// openapi.json이 아직 없는 프로젝트는 이전 형식(docs/api/*.md의 `### API-### 메서드 경로`)을 읽음
 // 메서드·경로 일치만 확인. 파라미터·필드·에러 코드 대조는 code-verifier(mode=api)가 담당
 //
 // 사용법:
@@ -10,6 +11,7 @@
 import { execSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { SPEC_PATH, hasSpec, loadSpec, operations } from "./lib/openapi.mjs";
 
 const root = (() => {
   try {
@@ -55,6 +57,25 @@ const docEndpoints = () => {
   const dir = join(root, "docs/api");
   if (!existsSync(dir)) return [];
   const features = specFeatures();
+  if (hasSpec(root)) {
+    let loaded;
+    try {
+      loaded = loadSpec(root);
+    } catch (e) {
+      console.log(`[JSON 오류] ${SPEC_PATH}: ${e.message}`);
+      process.exit(1);
+    }
+    const { text, spec } = loaded;
+    return operations(spec).map(({ id, method, path, status }) => ({
+      id,
+      method,
+      path,
+      key: `${method} ${normalize(path)}`,
+      file: `${SPEC_PATH}:${text.slice(0, Math.max(0, text.indexOf(`"${id}"`))).split("\n").length}`,
+      features: features.get(id) ?? [],
+      status,
+    }));
+  }
   const result = [];
   for (const name of readdirSync(dir)) {
     if (!name.endsWith(".md") || name === "_template.md") continue;

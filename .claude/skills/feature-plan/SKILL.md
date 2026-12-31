@@ -19,13 +19,14 @@ description: 승인된 PRD의 feature 명세로 개발계획(artifacts/work/F-##
 입력:
 
 - `docs/prd/features/F-##.md`, `docs/prd/01-skillset.md`, `docs/prd/02-common.md`, `docs/prd/90-deploy-ops.md`
-- `docs/api/README.md`의 공통 규약과 이 feature의 엔드포인트(feature 명세 API 표의 `API-###`)
+- `docs/api/README.md`의 공통 규약과 `docs/api/openapi.json`에서 이 feature의 엔드포인트(feature 명세 API 표의 `API-###`)
 - `docs/project.md`(스택, 디렉터리, 검증 명령)
 - 현재 코드(`src/`). 재사용할 기존 클래스·유틸·패턴을 먼저 찾는다.
 
 절차:
 
 1. feature 명세의 모든 REQ를 "요구사항 매핑" 표에 옮기고 구현 방법과 변경 파일을 적는다. 이 feature의 엔드포인트는 모두 API 열에 적고, 컨트롤러·DTO·에러 코드를 문서의 필드 정의대로 만드는 계획을 쓴다.
+   API가 있으면 Mock 동작 구현 파일도 변경 파일 표에 넣는다. Mock 모드 골격(`docs/rules/mock-mode.md`)이 아직 없으면 이 feature에서 먼저 만들고, `docs/project.md` "Mock 모드" 값을 채운다.
 2. 변경 파일 표에 신규/수정 구분과 이유를 적는다. 기존 코드를 재사용하면 그 `파일:줄`을 적는다.
 3. 인수 조건마다 테스트 케이스(`TC-F##-##`)를 하나 이상 만든다. 정상·경계·예외를 구분하고 입력·상태와 기대 결과를 구체 값으로 적는다. 외부 시스템(메시지 큐, 외부 API)의 테스트 방식(Testcontainers, 목 서버 등)도 정한다.
 4. 명세가 침묵하거나 모호한 부분은 추측으로 채우지 않는다. 코드·문서를 다시 읽어 해소할 수 있으면 `실측 가능`으로 적고 해소한다. 사람이 정해야 하면 `사람 승인 필요`로 적는다. PRD 자체의 누락·모순이면 계획을 멈추고 `prd-change`로 처리한다.

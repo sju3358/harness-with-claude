@@ -9,6 +9,10 @@ CLAUDE.md
 .husky/
 scripts/check-trace.sh
 scripts/check-api.mjs
+scripts/check-openapi.mjs
+scripts/check-mock.mjs
+scripts/publish-api.mjs
+scripts/lib/openapi.mjs
 docs/rules/
 docs/project.md
 docs/requirements.md

@@ -254,6 +254,18 @@ check "session-context: main에서는 출력 없음" "" "$out"
 git branch -q -d feat/ITD-9099
 git switch -q feat/ITD-9001
 
+echo "== API 명세와 승인 해시"
+before=$(sh "$H/prd-hash.sh")
+cp docs/api/openapi.template.json docs/api/openapi.json
+after=$(sh "$H/prd-hash.sh")
+[ "$before" != "$after" ] && r=0 || r=1
+check "prd-hash: openapi.json이 생기면 해시 변경" 0 $r
+printf '\n' >> docs/api/openapi.json
+[ "$after" != "$(sh "$H/prd-hash.sh")" ] && r=0 || r=1
+check "prd-hash: openapi.json 내용이 바뀌면 해시 변경" 0 $r
+rm -f docs/api/openapi.json
+check "prd-hash: openapi.json이 없으면 원래 해시" "$before" "$(sh "$H/prd-hash.sh")"
+
 echo "== 하네스 OFF/ON"
 say "하네스 OFF"
 check "OFF 중 계획 승인 없이 소스 편집 통과" 0 "$(edit src/main/java/demo/DemoApplication.java)"

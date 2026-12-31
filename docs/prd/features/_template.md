@@ -16,7 +16,7 @@
 | API | 메서드 | 경로 | 설명 | 요구사항 |
 | --- | --- | --- | --- | --- |
 
-이 표가 API ↔ feature ↔ REQ 연결의 원본이다(`check-trace.sh`·`check-api.mjs`가 읽음). 행마다 근거 REQ를 적는다. 요청·응답 필드와 에러 상세는 FE 전달용 `docs/api/README.md`(`api-design`)에만 쓴다. 여기에는 목록과 비즈니스 의미만 둔다.
+이 표가 API ↔ feature ↔ REQ 연결의 원본이다(`check-trace.sh`·`check-api.mjs`가 읽음). 행마다 근거 REQ를 적는다. 요청·응답 필드와 에러 상세는 FE 전달용 `docs/api/openapi.json`(`api-design`)에만 쓴다. 여기에는 목록과 비즈니스 의미만 둔다.
 
 ## 데이터
 
@@ -27,6 +27,13 @@
 
 | 큐·토픽 | 방향 | 페이로드 | 요구사항 |
 | --- | --- | --- | --- |
+
+## Mock 동작
+
+API가 없으면 `해당 없음`. 규약은 `docs/rules/mock-mode.md`.
+
+| API·이벤트 | mock 초기 데이터 | 요청 뒤 상태 변화 (조회만 하면 `없음`) |
+| --- | --- | --- |
 
 ## 비즈니스 규칙
 

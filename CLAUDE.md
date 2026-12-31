@@ -41,6 +41,8 @@
 | 구현 시작·계속, 구현 수정 요청 반영 | `implement` |
 | 문서-코드 정합성 검증 | `doc-code-verify` |
 | API 문서와 코드 대조 | `api-verify` |
+| Mock 모드 검증 | `mock-verify` |
+| 허브에 API 명세 게시 | `api-publish` |
 | 테스트 코드 작성 | `test-write` |
 | 테스트 실행·검증 | `test-verify` |
 | PRD 변경 요청 반영, 요구사항 변경 | `prd-change` |

@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 요구사항 | `REQ-###` | `docs/requirements.md` 표 | `REQ-001` |
 | feature | `F-##` | `docs/prd/00-overview.md` feature 목록 | `F-01` |
-| API | `API-###` | `docs/api/README.md` 엔드포인트 제목 (feature 명세 API 표가 feature·REQ 연결) | `API-007` |
+| API | `API-###` | `docs/api/openapi.json` `operationId` (feature 명세 API 표가 feature·REQ 연결) | `API-007` |
 | 테스트 케이스 | `TC-F##-##` | `artifacts/work/F-##/PLAN.md` | `TC-F01-03` |
 
 - ID는 한번 정하면 바꾸거나 재사용하지 않는다. 삭제된 요구사항은 행을 지우지 않고 상태를 `삭제`로 바꾼다.
@@ -17,6 +17,7 @@
 - 테스트는 `@DisplayName` 또는 주석에 `TC-F##-##`와 `REQ-###`를 적어 추적한다.
 - 누락 검사는 `sh scripts/check-trace.sh prd`, `sh scripts/check-trace.sh feature F-##`로 기계적으로 한다.
 - API 문서와 코드의 엔드포인트 목록 비교는 `node scripts/check-api.mjs [F-##]`로 한다.
+- API 명세의 작성 규칙은 `docs/rules/api-spec.md`이고 `node scripts/check-openapi.mjs`로 검사한다. Mock 모드 규약은 `docs/rules/mock-mode.md`다.
 
 ## 작업 단위와 브랜치
 
@@ -36,17 +37,20 @@
 | W 작업 시작 | `work-start` | `feat/ITD-####` 브랜치로 전환 | 통합 브랜치에서 실행. 하네스 버전 확인(구버전이면 `harness-update` 먼저). 티켓 번호 사용자 확인 |
 | C1 요구사항 | `req-gather` | `docs/requirements.md` | 이 티켓의 요구사항마다 REQ ID·출처·인수 기준, 미결 질문 분리 |
 | C2 PRD | `prd-write` | `docs/prd/**` | 이 티켓의 모든 REQ가 PRD 어딘가에 반영, feature 명세 확정 |
-| C2b API 문서 | `api-design` | `docs/api/README.md` (FE 전달용 한 장) | PRD의 모든 API가 필드·에러까지 문서화. 다른 문서 참조 없이 자체 완결, FE에 필요 없는 내부 정보 없음 |
+| C2b API 명세 | `api-design` | `docs/api/openapi.json`, `docs/api/README.md` | PRD의 모든 API가 필드·에러·예시까지 명세에 있음. `check-openapi.mjs` 통과 |
 | C3 PRD 검증 | `prd-verify` | `docs/verification/prd-verify.md` | `prd-verifier`(새 컨텍스트) 판정표(요구사항 ↔ PRD ↔ API), `check-trace.sh prd` 통과. 마지막 전체 회차 `승인 가능`(차단 0건) 후 문서 변경 없음 |
-| ✋ PRD 승인 | `prd-verify` | `requirements.md`·`00-overview.md`·`docs/api/README.md` 상태 `승인 vX.Y` | 사용자가 `PRD 승인` 입력. API 문서도 함께 승인됨 |
+| ✋ PRD 승인 | `prd-verify` | `requirements.md`·`00-overview.md`·`docs/api/README.md` 상태 `승인 vX.Y` | 사용자가 `PRD 승인` 입력. API 명세도 함께 승인됨 |
+| C3b 명세 게시(설계) | `api-publish` | 허브의 게시본 | 승인 직후 `designed`로 게시. 허브 사용 여부와 경로는 초기 셋팅에서 정한 값을 씀(`사용 안 함`이면 건너뜀). API가 없으면 건너뜀 |
 | C4 개발계획 | `feature-plan` | `artifacts/work/F-##/PLAN.md`, `HANDOFF.md` | REQ ↔ 변경 파일 ↔ TC 매핑, 확인 필요 항목 답변 완료 |
 | ✋ 계획 승인 | `feature-plan` | 승인 기록 | 사용자가 `계획 승인` 입력 |
-| C5 구현 | `implement` | 소스·빌드 파일 | 컴파일 통과. 파일 묶음마다 `HANDOFF.md` "진행 위치" 갱신. 계획 이탈은 `PLAN.md` "계획 변경 이력"과 재승인 |
+| C5 구현 | `implement` | 소스·빌드 파일 | 실제 기능과 Mock 모드를 함께 구현. 컴파일 통과. 파일 묶음마다 `HANDOFF.md` "진행 위치" 갱신. 계획 이탈은 `PLAN.md` "계획 변경 이력"과 재승인 |
 | C6 문서-코드 검증 | `doc-code-verify` | `VERIFY.md` | `code-verifier`(mode=code) 판정표, REQ마다 `파일:줄` 근거. 마지막 전체 회차 `수정 필요` 없음, 그 뒤 소스 변경 없음 |
 | C7 API 검증 | `api-verify` | `API-VERIFY.md` | `check-api.mjs` 통과, `code-verifier`(mode=api) 엔드포인트·항목별 판정. 마지막 전체 회차 불일치 없음, 그 뒤 소스 변경 없음 |
+| C7b Mock 검증 | `mock-verify` | `MOCK-VERIFY.md` | DB·외부 연결 없이 Mock 모드로 기동해 `check-mock.mjs` 통과, 직접 확인 항목 통과, 그 뒤 소스 변경 없음. 통과 전에는 feature를 `완료`로 쓰지 않음 |
 | C8 테스트 작성 | `test-write` | 테스트 코드, `test-status.md` | `PLAN.md`의 TC 전부 구현(명세 누락 TC는 보류 사유와 함께) |
 | C9 테스트 검증 | `test-verify` | `TEST-REPORT.md`, `test-status.md`, `docs/traceability.md` | 모든 TC `PASS`(실행 결과 원문), `check-trace.sh feature` 통과, `code-verifier`(mode=test)의 유효성 판정. 완료는 전체 회귀 실패 0건(이후 소스·테스트 변경 없음)일 때만 |
 | ✋ 커밋·푸시 승인 | `itd-commit` | 커밋, 작업 브랜치 push | 테스트·검증 미완료면 경고 1회 후 사용자 판단. 사용자가 `커밋 승인`·`푸시 승인` 입력 |
+| C10 명세 게시(구현) | `api-publish` | 허브의 게시본 | 구현 커밋 직후 `implemented`로 게시. Mock 검증이 `통과`여야 함. 프로젝트 파일은 바꾸지 않음 |
 
 - 구현과 테스트를 같은 흐름에서 쓰므로 작성자와 판정자를 컨텍스트로 나눈다. 판정(PRD·문서-코드·API·테스트 유효성)은 항상 새 컨텍스트의 검증 에이전트(`prd-verifier`, `code-verifier`)가 원문만 보고 한다. 메인 세션은 자기 결과를 "검증 완료"로 보고하지 않는다.
 - 테스트 기대값은 문서(요구사항·PRD·API·`PLAN.md`)에서만 가져온다. 구현 코드는 인터페이스·실행 방법 확인용이고, 문서와 다르면 버그, 문서가 침묵하면 명세 누락으로 기록한다. 구현할 때 기억한 동작도 기대값의 근거가 아니다. `code-verifier`(mode=test)는 문서 근거 없이 구현과만 일치하는 단언을 `무효(구현 추종)`로 판정한다.

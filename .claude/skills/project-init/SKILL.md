@@ -21,12 +21,15 @@ description: 하네스를 clone한 새 프로젝트의 초기 셋팅을 한다. 
 
 2차: 메시지 큐(없음 / RabbitMQ / Kafka / MQTT), 인증(없음 / JWT / 세션 / 외부 SSO), 배포 대상(Docker / jar 직접 / 고객사 WAS), 통합 테스트(Testcontainers 사용 / H2 등 내장 DB / 단위 테스트만)
 
+3차: API 유무와 Mock 모드(API 있음 → `구현` / API 없음 → `해당 없음`), API 허브(`api-hub-with-claude`) 사용 여부. 사용하면 `api-publish` "설정"대로 허브 경로와 프로젝트 ID까지 정한다. API가 있으면 Mock 모드를 빼는 선택지는 두지 않는다.
+
 - 캐시, 외부 연동, 고객사·기간은 자유 입력으로 한 번에 묻는다. 모르면 비워 둔다.
 - 답에 없는 값을 추측으로 채우지 않는다.
 
 ## 3. 기록
 
 - `docs/project.md`의 스택 표, 검증 명령, 통합 브랜치를 채운다. 빌드 명령은 테스트를 빼고 컴파일·패키징만 하는 명령으로 쓴다(`implement`의 컴파일 확인용. Gradle `./gradlew build -x test`, Maven `./mvnw -DskipTests package`). 테스트 명령은 따로 적는다(Gradle `./gradlew test`, Maven `./mvnw test`).
+- "Mock 모드" 절을 채운다. 실행 명령과 막을 연결은 스택에 맞게 제안하고 확인받는다. Mock 모드 골격 코드는 첫 티켓의 `feature-plan`·`implement`에서 만든다(통합 브랜치에서는 소스를 만들지 않음).
 - 검증 명령은 사용자에게 보여주고 맞는지 확인받는다.
 - `docs/prd/01-skillset.md`는 통합 브랜치에서 고치지 않는다(PRD 문서는 작업 브랜치에서만 편집). 첫 티켓의 `prd-write`가 `project.md` 스택을 옮겨 채운다.
 

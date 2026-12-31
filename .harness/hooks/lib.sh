@@ -86,9 +86,10 @@ sha256() {
 }
 
 # 요구사항·PRD·API 문서 내용 해시. 상태 줄은 승인 후 갱신되므로 제외
+# openapi.json이 없는 프로젝트의 해시는 이전과 같음(하네스 업데이트로 기존 승인이 무효가 되지 않게)
 prd_hash() {
   root=$(repo_root)
-  find "$root/docs/requirements.md" "$root/docs/prd" "$root/docs/api" -name '*.md' ! -name '_template.md' 2>/dev/null \
+  find "$root/docs/requirements.md" "$root/docs/prd" "$root/docs/api" \( -name '*.md' -o -name openapi.json \) ! -name '_template.md' 2>/dev/null \
     | LC_ALL=C sort \
     | while read -r f; do printf '%s\n' "${f#"$root"/}"; grep -v '^- 상태:' "$f"; done \
     | sha256

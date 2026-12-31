@@ -46,6 +46,18 @@
 ## API
 
 - API 경로 접두어: (컨트롤러 매핑 앞에 붙는 context-path 등. 없으면 비움. `check-api.mjs`가 사용)
+- API 허브: (사용 / 사용 안 함)
+- 허브 프로젝트 ID: (영문 소문자·숫자·-. 첫 게시 때 허브에 자동 등록)
+
+## Mock 모드
+
+규약은 `docs/rules/mock-mode.md`. `check-mock.mjs`가 이 값을 읽으므로 줄 형식을 바꾸지 않는다. 비밀값은 적지 않는다.
+
+- Mock 모드: (구현 / 해당 없음 (이유))
+- Mock 실행 명령: (예: `./gradlew bootRun`)
+- 포트 환경 변수: (비우면 SERVER_PORT)
+- Mock 검증 때 막을 연결: (예: DB_URL=jdbc:postgresql://127.0.0.1:1/none)
+- Mock 인증 헤더: (예: Authorization: Bearer mock)
 
 ## 브랜치
 

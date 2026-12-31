@@ -2,7 +2,7 @@
 	"model": "opus",
 	"language": "korean",
 	"permissions": {
-		"allow": ["Edit(/docs/**)", "Edit(/artifacts/work/**)", "Bash(sh scripts/check-trace.sh *)", "Bash(node scripts/check-api.mjs*)"],
+		"allow": ["Edit(/docs/**)", "Edit(/artifacts/work/**)", "Bash(sh scripts/check-trace.sh *)", "Bash(node scripts/check-api.mjs*)", "Bash(node scripts/check-openapi.mjs*)", "Bash(node scripts/check-mock.mjs*)"],
 		"ask": [
 			"Edit(/.claude/**)",
 			"Edit(/.harness/**)",

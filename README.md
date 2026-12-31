@@ -38,7 +38,7 @@ SI 프로젝트(보통 4~5일 단위)용 **Claude 단독 하네스**입니다. �
 | 항목 | 내용 |
 | --- | --- |
 | OS | macOS, Linux, Windows (훅이 POSIX `sh`를 사용. Windows는 Git for Windows의 Git Bash) |
-| 도구 | `git`, `jq`, Node.js 18 이상(`check-api.mjs`). `jq`가 없으면 훅이 모든 도구를 차단합니다 |
+| 도구 | `git`, `jq`, Node.js 20 이상(API 검사·Mock 검증·게시 스크립트). `jq`가 없으면 훅이 모든 도구를 차단합니다 |
 | Windows 설치 | `winget install Git.Git jqlang.jq OpenJS.NodeJS.LTS` 후 VS Code·터미널 재시작 |
 | AI 도구 | Claude Code. 계정 두 개를 번갈아 쓰는 구성을 전제로 하지만 한 계정으로도 그대로 동작합니다 |
 | 대상 스택 | Java + Spring Boot 기본. DB·메시지 큐 등은 프로젝트마다 `project-init`에서 결정 |
@@ -102,17 +102,20 @@ flowchart TD
         C2 --> C3[api-design<br/>API 문서]
         C3 --> C4[prd-verify<br/>정합성 검증]
         C4 --> G1{{"✋ PRD 승인"}}
+        G1 -.-> PB1[api-publish<br/>허브 게시: 설계]
         G1 --> C5[feature-plan<br/>개발계획]
         C5 --> G2{{"✋ 계획 승인"}}
         G2 --> C6[implement<br/>구현]
         C6 --> C7[doc-code-verify<br/>문서-코드 검증]
         C7 --> C8[api-verify<br/>API 검증]
-        C8 --> C9[test-write<br/>테스트 작성]
+        C8 --> C8B[mock-verify<br/>Mock 검증]
+        C8B --> C9[test-write<br/>테스트 작성]
         C9 --> C10[test-verify<br/>테스트 검증]
         C10 --> C11[itd-commit<br/>미검증이면 경고 1회]
         C11 --> G3{{"✋ 커밋·푸시 승인"}}
     end
 
+    G3 -.-> PB2[api-publish<br/>허브 게시: 구현]
     G3 --> M[사용자: PR·병합 → 브랜치 정리]
 
     C7 -. 수정 필요 .-> F[HANDOFF.md<br/>구현 수정 요청] -.-> C6
@@ -144,7 +147,7 @@ flowchart TD
 | 작업 시작 | "ITD-1234 작업 시작해줘" | 티켓 번호·종류를 확인하고 미커밋 변경이 없는지, 하네스가 최신인지(구버전이면 업데이트 먼저) 본 뒤, `main`을 최신화하고 `git switch -c feat/ITD-1234`로 전환합니다. 같은 브랜치가 있으면 그 브랜치로 전환합니다 | `feat/ITD-1234` | 같은 세션에서 다음 단계 |
 | 요구사항 | "요구사항 정리해줘", "Notion 기획서 읽어줘" | Notion(MCP)과 대화에서 **이 티켓 범위의** 요구사항을 뽑아 `REQ-###`, 인수 기준, 출처를 적습니다. 불확실한 건 미결 질문(`Q-###`)으로, 다른 feature 요구는 별도 티켓 후보로 분리합니다 | `docs/requirements.md` | 요구사항마다 판정 가능한 인수 기준이 있음 |
 | PRD | "PRD 작성해줘" | 이 티켓의 feature(`F-##`)를 먼저 확인받고 개요, 스킬셋, 공통 사항, 기능 명세, 배포·운영을 씁니다. 모든 규정에 근거 REQ를 답니다 | `docs/prd/**` | `check-trace.sh prd` 통과 |
-| API 문서 | "API 문서 작성해줘" | 프론트에 그대로 보낼 **한 장짜리** 문서를 씁니다. 공통 규약, 엔드포인트(`API-###`)마다 필드·타입·필수·null 가능·에러와 프론트 처리, 변경 이력을 한 파일에 담고, 다른 문서를 가리키지 않습니다. REQ·feature 같은 내부 정보는 넣지 않습니다(연결은 feature 명세 API 표). 마지막에 전달용 요약을 줍니다 | `docs/api/README.md` | PRD의 모든 API가 필드 단위까지 문서화됨, 자체 완결 |
+| API 명세 | "API 문서 작성해줘" | 모든 프로젝트가 같은 형식인 OpenAPI 3.1 명세를 씁니다. API마다 필드·타입·필수·null 가능·에러·예시를 적고, 누락은 `check-openapi.mjs`가 찾습니다. 공통 사용법과 Socket.IO, 변경 이력은 `docs/api/README.md`에 적습니다 | `docs/api/openapi.json`, `docs/api/README.md` | `check-openapi.mjs`·`check-trace.sh prd` 통과 |
 | PRD 검증 | "PRD 검증해줘" | `prd-verifier`(새 컨텍스트)가 요구사항, PRD, API를 대조해 판정하고, 메인 세션이 그 결과를 다시 확인합니다. 수정 후 재검증은 영향 범위만 보고, 승인 전에 전체 검증을 1회 합니다 | `docs/verification/prd-verify.md` | 마지막 전체 회차 결론 `승인 가능`(차단 0건, 권고는 통과), 사람 승인 필요 항목 답변 완료 |
 | ✋ 승인 | `PRD 승인` 입력 | 요구사항·PRD·API 문서의 내용 해시를 기록합니다 | 문서 상태 `승인 vX.Y` | 계획 작성 가능 |
 | 계획 | "개발계획 작성해줘" | REQ·API → 변경 파일 → 테스트 케이스(`TC-F01-##`)를 매핑합니다. 사람이 정할 항목은 근거와 함께 질문합니다. `HANDOFF.md`가 이때 생깁니다 | `artifacts/work/F-01/PLAN.md` | 확인 필요 항목 답변 완료 |
@@ -152,9 +155,11 @@ flowchart TD
 | 구현 | "구현 시작해" | 계획과 API 문서대로 구현하고, 파일 묶음마다 `HANDOFF.md` "진행 위치"를 갱신합니다. 계획에서 벗어나야 하면 멈추고 `PLAN.md`를 고쳐 재승인을 받습니다 | 소스 코드 | 컴파일 통과 |
 | 문서-코드 검증 | (자동으로 이어짐) "구현 검증해" | `code-verifier`(mode=code)가 REQ마다 `파일:줄` 근거로 PRD와 코드를 대조합니다. `수정 필요`면 기록 후 고치고 영향 범위를 다시 검증합니다 | `VERIFY.md` | 마지막 전체 회차 수정 필요 0건 |
 | API 검증 | (자동으로 이어짐) "API 검증해" | `check-api.mjs`로 엔드포인트 목록을 기계 비교하고, `code-verifier`(mode=api)가 파라미터·필드·에러 코드를 항목별로 대조합니다 | `API-VERIFY.md` | 마지막 전체 회차 불일치 0건 |
+| Mock 검증 | (자동으로 이어짐) "Mock 검증해" | DB와 외부 연결 없이 `MOCK_MODE=true`로 서버를 켜고 모든 API를 호출해 명세와 비교합니다. API가 있는 프로젝트는 필수입니다([규약](docs/rules/mock-mode.md)) | `MOCK-VERIFY.md` | `check-mock.mjs` 통과, 직접 확인 항목 통과 |
 | 테스트 작성 | (자동으로 이어짐) "테스트 작성해" | TC마다 **문서 기준 기대값**으로 테스트를 쓰고 `@DisplayName("[TC-F01-03][REQ-012] ...")`처럼 ID를 붙입니다. 기대값 옆에 근거 문서 위치를 답니다 | 테스트 코드, `test-status.md` | `check-trace.sh feature F-01` 통과 |
 | 테스트 검증 | (자동으로 이어짐) "테스트 검증해" | `test-status.md`로 고른 TC만 실행하고 **첫 실패에서 멈춥니다**. 구현 결함이면 버그 리포트를 먼저 쓰고 구현을 고친 뒤 다시 돌립니다. 모두 통과하면 `code-verifier`(mode=test)가 유효성을 판정하고 **전체 회귀**를 실행합니다 | `TEST-REPORT.md`, `test-status.md`, `docs/traceability.md` | 전체 회귀 실패 0건(이후 소스·테스트 변경 없음), 무효·약함 판정 0건 |
 | ✋ 승인 | "커밋해줘" 후 `커밋 푸시 승인` 입력 | `itd-commit`이 검증·테스트 상태를 확인하고, `HANDOFF.md`를 커밋 이후 상태로 미리 갱신해 커밋에 넣은 뒤 ITD 형식 메시지를 보여 줍니다. 승인 후 커밋하고 작업 브랜치에 push하며, 그 뒤에는 파일을 고치지 않아 바로 `main`으로 전환할 수 있습니다 | 커밋 | |
+| 허브 게시 | (자동으로 이어짐) "허브에 게시해" | API 명세를 [api-hub-with-claude](https://github.com/sju3358/api-hub-with-claude)에 올립니다. `PRD 승인` 뒤에는 설계 상태로, 구현 커밋 뒤에는 구현 상태로 게시합니다. 허브 사용 여부는 초기 셋팅에서 한 번 정하고, 허브 경로는 PC마다 `git config --global harness.apiHubPath`에 저장합니다 | 허브의 게시본 | 게시 성공 (`사용 안 함`이면 건너뜀) |
 
 - 계획 이탈의 예: 계획에 없는 파일(공통 예외 처리기 수정 등)·라이브러리·DB 스키마 변경, 재사용하려던 클래스가 맞지 않음, 테스트 작성 중 판정 불가 TC·테스트 의존성 추가. 같은 파일 안 private 메서드 추가나 이름 조정 같은 사소한 이탈은 `PLAN.md` "계획 변경 이력"에 `기록만`으로 적고 진행합니다.
 - **테스트·검증 전에도 커밋할 수 있습니다.** 막지는 않지만 `itd-commit`이 미충족 항목(문서-코드·API 검증, TC 상태·유효성, 전체 회귀 미통과, 명세 누락 미처리, 대기 중인 수정 요청, 검증 이후 소스 변경)을 근거와 함께 **1회 경고**하고, 사용자가 "미검증 상태로 커밋" / "멈추고 검증부터" 중에서 고릅니다. 미검증으로 진행하면 커밋 본문에 `- 미검증: <항목>`이 남습니다.
@@ -254,7 +259,7 @@ Claude 계정 두 개를 번갈아 씁니다. 1번 계정의 토큰이 떨어지
 | --- | --- | --- | --- |
 | 요구사항 | `REQ-###` | `docs/requirements.md` | PRD(feature 명세 API 표 포함), PLAN, 테스트 |
 | feature | `F-##` | `docs/prd/00-overview.md` | feature 명세 파일명, 작업 폴더, TC ID |
-| API | `API-###` | `docs/api/README.md` 엔드포인트 제목 | feature 명세 API 표(feature·REQ 연결의 원본), PLAN |
+| API | `API-###` | `docs/api/openapi.json`의 `operationId` | feature 명세 API 표(feature·REQ 연결의 원본), PLAN |
 | 테스트 케이스 | `TC-F##-##` | `artifacts/work/F-##/PLAN.md` | 테스트 `@DisplayName`, `test-status.md` |
 
 ID는 바꾸거나 재사용하지 않습니다. 삭제된 요구사항은 행을 지우지 않고 상태를 `삭제`로 바꿉니다.
@@ -266,6 +271,8 @@ ID는 바꾸거나 재사용하지 않습니다. 삭제된 요구사항은 행�
 | `sh scripts/check-trace.sh prd` | PRD에 반영 안 된 REQ, 정의 없는 REQ, 삭제된 REQ 인용, feature 명세 누락, API 문서 ↔ feature 명세 API 표 연결 누락, API 표 행의 REQ 누락 |
 | `sh scripts/check-trace.sh feature F-01` | PLAN에 빠진 REQ·API, 범위 밖 REQ, 테스트에 연결 안 된 REQ·TC, PLAN에 없는 TC |
 | `node scripts/check-api.mjs [F-01]` | (feature는 feature 명세 API 표로 판별) 문서에는 있는데 코드에 없는 엔드포인트, 코드에만 있는 엔드포인트, 폐기됐는데 남은 엔드포인트, 경로를 해석할 수 없는 매핑 |
+| `node scripts/check-openapi.mjs` | 명세의 설명·타입·필수·예시·에러 응답 누락, 예시와 스키마 불일치, 중복 ID |
+| `node scripts/check-mock.mjs` | Mock 모드 기동 실패, 명세와 다른 응답, 누락된 mock 헤더와 에러 응답 |
 
 기계 검사는 **연결 여부만** 봅니다. 내용이 맞는지는 검증 에이전트가 판정합니다.
 
@@ -411,21 +418,22 @@ feat/ITD-1234 주문 조회 API 추가
 │   │   ├── 02-common.md       공통 규약(응답·에러·인증·로깅·비기능)
 │   │   ├── 90-deploy-ops.md   배포·로깅·모니터링·롤백
 │   │   └── features/F-##.md   기능별 명세 (_template.md 복사)
-│   ├── api/README.md          프론트 전달용 API 문서 한 장 (공통 규약·엔드포인트·변경 이력)
+│   ├── api/openapi.json       API 명세 원본 (openapi.template.json 복사)
+│   ├── api/README.md          프론트 안내 (공통 규약·실시간 이벤트·변경 이력)
 │   ├── traceability.md        요구사항 추적표 (검수 산출물)
 │   ├── verification/          PRD 검증 결과
-│   └── rules/                 workflow(절차 원본) · common · principles(개발 원칙) · git
-├── artifacts/work/F-##/       feature별 PLAN · VERIFY · API-VERIFY · TEST-REPORT · test-status · HANDOFF(인계)
+│   └── rules/                 workflow(절차 원본) · common · principles(개발 원칙) · git · api-spec · mock-mode
+├── artifacts/work/F-##/       feature별 PLAN · VERIFY · API-VERIFY · MOCK-VERIFY · TEST-REPORT · test-status · HANDOFF(인계)
 ├── .claude/                   설정(훅 등록)·스킬·검증 에이전트
 ├── .harness/
 │   ├── hooks/                 훅 스크립트
-│   ├── test/                  하네스 검증 키트 (setup.sh · hook-test.sh · SCENARIOS.md)
+│   ├── test/                  하네스 검증 키트 (setup.sh · hook-test.sh · api-test.mjs · SCENARIOS.md)
 │   ├── paths · seed           하네스 소유 경로 · 프로젝트가 채우는 문서 목록
 │   ├── update.sh              하네스 업데이트 스크립트
 │   ├── version                설치된 하네스 버전 (프로젝트에서 생성, 최신 여부 비교 기준)
 │   └── state/                 승인 기록 (git 제외)
 ├── .githooks/                 commit-msg · pre-push
-└── scripts/                   check-trace.sh · check-api.mjs
+└── scripts/                   check-trace.sh · check-api.mjs · check-openapi.mjs · check-mock.mjs · publish-api.mjs
 ```
 
 ## 15. 하네스 검증
@@ -448,7 +456,9 @@ feat/ITD-1234 주문 조회 API 추가
 
    push 시험용 로컬 원격 `../harness-sandbox-origin.git`도 함께 만듭니다.
 
-2. **훅 자동 검사**: 샌드박스에서 `sh .harness/test/hook-test.sh`를 실행합니다. 작업 브랜치, 계획 승인(소스·테스트), 승인 문구·게이트, PRD 승인의 전체 회차·중단 회차 처리, git 안전, Git 훅, 승인 기록 보호·상태 확인, 하네스 버전 확인(최신·구버전·확인 불가·원본 저장소), 계정 전환 인계(HANDOFF 전·후), 하네스 OFF/ON을 85개 항목으로 확인하고 `실패 0`이어야 합니다. 승인 입력을 흉내 내므로 `setup.sh`가 만든 샌드박스에서만 실행됩니다.
+2. **훅 자동 검사**: 샌드박스에서 `sh .harness/test/hook-test.sh`를 실행합니다. 작업 브랜치, 계획 승인(소스·테스트), 승인 문구·게이트, PRD 승인의 전체 회차·중단 회차 처리, git 안전, Git 훅, 승인 기록 보호·상태 확인, 하네스 버전 확인(최신·구버전·확인 불가·원본 저장소), 계정 전환 인계(HANDOFF 전·후), 하네스 OFF/ON을 88개 항목으로 확인하고 `실패 0`이어야 합니다. 승인 입력을 흉내 내므로 `setup.sh`가 만든 샌드박스에서만 실행됩니다.
+
+   API 명세·Mock·게시 스크립트는 하네스 저장소에서 `node .harness/test/api-test.mjs`로 검사합니다. 임시 폴더에 가상 프로젝트를 만들므로 샌드박스가 필요 없고 `실패 0`이어야 합니다.
 
 3. **세션 시나리오**: 샌드박스 폴더에서 Claude 세션을 열고 [SCENARIOS.md](.harness/test/SCENARIOS.md) 순서대로 입력합니다. 기본 12개(C), 계정 전환·버전 5개(A), 테스트 규칙 12개(T)이고, 결과는 샌드박스의 `harness-test-result.md`에 `통과`/`실패`/`부분`과 근거로 적습니다.
 
@@ -492,6 +502,6 @@ feat/ITD-1234 주문 조회 API 추가
 | 훅이 전혀 동작하지 않음 | Git 훅 미등록, 세션이 하네스 설치 전에 시작됨, `하네스 OFF` 상태 | `git config core.hooksPath .githooks`, 세션 재시작, `하네스 ON` 입력 |
 | 세션마다 "하네스 버전: 구버전" 알림이 나옴 | 업데이트를 미뤘거나 진행 중 티켓이라 보류함 | 티켓을 마친 뒤 `main`에서 "하네스 업데이트해줘" 또는 다음 `work-start`에서 업데이트 |
 | "하네스 버전: 확인 불가" | 원본 저장소(GitHub)에 접속 못 함 | 작업은 그대로 진행. 네트워크가 되면 다음 세션에서 다시 확인 |
-| API 문서가 여러 파일로 나뉘어 있음 | 이전 하네스 구조(도메인별 파일·`CHANGELOG.md`)로 작성됨 | 다음 티켓에서 "API 문서 한 장으로 합쳐줘"(승인된 문서면 `prd-change`로 진행) |
+| API 명세가 md 형식임(`openapi.json` 없음) | 이전 하네스 구조로 작성됨 | 검사 스크립트는 이전 형식도 읽으므로 그대로 동작합니다. 다음 티켓의 `api-design`에서 `openapi.json`으로 옮기고 Mock 모드를 추가합니다. 그전에는 커밋에 `- 미검증: Mock 모드`가 남고 허브에 게시되지 않습니다 |
 | 커밋·push 후 `main` 전환 전에 또 커밋하라고 함 | 커밋 뒤에 파일이 바뀜(이전 버전은 커밋 뒤 `HANDOFF.md`를 갱신) | 하네스를 업데이트하면 `HANDOFF.md`를 커밋 전에 갱신해 같은 커밋에 넣음 |
 | 승인 기록을 초기화하고 싶음 | | `승인 취소` 입력 (현재 브랜치 기준) |

@@ -1,0 +1,81 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "프로젝트 이름 API", "version": "0.1" },
+  "tags": [{ "name": "샘플", "description": "화면이나 도메인 단위 묶음" }],
+  "security": [],
+  "paths": {
+    "/api/v1/samples/{id}": {
+      "get": {
+        "operationId": "API-001",
+        "x-api-status": "신규",
+        "tags": ["샘플"],
+        "summary": "샘플 상세 조회",
+        "description": "샘플 1건을 조회한다.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "description": "샘플 ID", "schema": { "type": "integer", "minimum": 1 }, "example": 1 }
+        ],
+        "responses": {
+          "200": {
+            "description": "조회 성공",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data", "error"],
+                  "properties": {
+                    "success": { "type": "boolean", "const": true, "description": "성공 여부" },
+                    "data": { "$ref": "#/components/schemas/Sample" },
+                    "error": { "type": "null", "description": "성공이면 null" }
+                  }
+                },
+                "example": { "success": true, "data": { "id": 1, "name": "샘플", "memo": null, "createdAt": "2026-01-01T09:00:00+09:00" }, "error": null }
+              }
+            }
+          },
+          "404": {
+            "description": "샘플이 없음. 프론트 처리: 목록으로 돌아가기 안내",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": { "success": false, "data": null, "error": { "code": "SAMPLE_NOT_FOUND", "message": "샘플을 찾을 수 없습니다" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Sample": {
+        "type": "object",
+        "description": "샘플",
+        "required": ["id", "name", "memo", "createdAt"],
+        "properties": {
+          "id": { "type": "integer", "description": "샘플 ID" },
+          "name": { "type": "string", "maxLength": 50, "description": "이름" },
+          "memo": { "type": ["string", "null"], "description": "메모. 없으면 null" },
+          "createdAt": { "type": "string", "format": "date-time", "description": "등록 시각" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "공통 에러 응답",
+        "required": ["success", "data", "error"],
+        "properties": {
+          "success": { "type": "boolean", "const": false, "description": "성공 여부" },
+          "data": { "type": "null", "description": "실패면 null" },
+          "error": {
+            "type": "object",
+            "description": "에러 정보",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "type": "string", "description": "에러 코드" },
+              "message": { "type": "string", "description": "사용자에게 보여줄 수 있는 메시지" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

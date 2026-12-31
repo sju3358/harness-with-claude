@@ -32,8 +32,13 @@ prd_files() {
   find docs/prd docs/api -name '*.md' ! -name '_template.md' 2>/dev/null | LC_ALL=C sort
 }
 
-# API 문서(docs/api/*.md, FE 전달용 단일 문서)에 정의된 엔드포인트 ID. 제목 줄 `### API-### 메서드 경로`
+# API 명세(docs/api/openapi.json)에 정의된 엔드포인트 ID(operationId)
+# openapi.json이 아직 없는 프로젝트는 이전 형식(docs/api/*.md 제목 줄 `### API-### 메서드 경로`)을 읽음
 doc_api_ids() {
+  if [ -f docs/api/openapi.json ]; then
+    grep -oE '"operationId"[[:space:]]*:[[:space:]]*"API-[0-9]+"' docs/api/openapi.json | grep -oE 'API-[0-9]+'
+    return
+  fi
   for file in docs/api/*.md; do
     [ -f "$file" ] || continue
     [ "$(basename "$file")" = _template.md ] && continue
