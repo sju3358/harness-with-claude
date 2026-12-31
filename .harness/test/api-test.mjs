@@ -186,7 +186,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const input = readFileSync(0, "utf8");
 if (existsSync(${JSON.stringify(join(hub, "reject"))})) { console.log(JSON.stringify({ error: "ID가 겹침" })); process.exit(1); }
 writeFileSync(${JSON.stringify(join(hub, "received.json"))}, input);
-console.log(JSON.stringify({ registered: true, changed: [{ id: "API-001", kind: "added" }] }));
+console.log(JSON.stringify({ registered: true, changed: [{ id: "API-001", kind: "added" }], mockPort: 8010 }));
 `);
   const take = () => {
     const file = join(hub, "received.json");
@@ -213,6 +213,9 @@ console.log(JSON.stringify({ registered: true, changed: [{ id: "API-001", kind: 
   const ok = await node(dir, "publish-api.mjs", ["designed"]);
   const sent = take();
   check("게시: 설계 단계 전송", ok.code === 0 && ok.out.includes("새로 등록") && sent?.id === "sample" && sent.stage === "designed" && sent.openapi.openapi === "3.1.0" && existsSync(join(sent.path, "docs/project.md")), ok.out);
+  check("게시: Mock 검증 전에도 켜기 설정 전송", ok.out.includes("포트 8010") && JSON.stringify(sent?.mock) === JSON.stringify({ command: "node server.mjs", env: { DB_URL: "blocked" } }), JSON.stringify(sent?.mock));
+  const noMock = await node(connect(setting(project(), "- Mock 모드: 구현", "- Mock 모드: 해당 없음 (이유)")), "publish-api.mjs", ["designed"]);
+  check("게시: Mock 모드가 해당 없음이면 켜기 설정 제외", noMock.code === 0 && take()?.mock === undefined, noMock.out);
   const early = await node(dir, "publish-api.mjs", ["implemented", "F-01"]);
   check("게시: Mock 검증 전에는 구현 단계 거부", early.code === 1 && early.out.includes("(마지막 결론: 없음)") && !take(), early.out);
   verify(dir, "### 결론: 통과\n\n### 결론: 수정 필요\n");

@@ -7,7 +7,7 @@
 // 문제가 하나라도 있으면 exit 1
 import { execFileSync, spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { examplesOf, hasSpec, loadSpec, operations, projectSetting, repoRoot, resolveRef, socketEvents, validate } from "./lib/openapi.mjs";
+import { blockedConnections, examplesOf, hasSpec, loadSpec, operations, projectSetting, repoRoot, resolveRef, socketEvents, validate } from "./lib/openapi.mjs";
 
 const root = repoRoot();
 const READY_TIMEOUT = 180_000;
@@ -62,13 +62,8 @@ if (!base) {
   const command = projectSetting(root, "Mock 실행 명령");
   if (!command) stop('[설정 없음] docs/project.md의 "- Mock 실행 명령:"을 채워야 함', 1);
   const portEnv = projectSetting(root, "포트 환경 변수") || "SERVER_PORT";
-  // DB 등에 실수로 연결하면 실패하도록, 연결할 수 없는 값으로 덮어쓸 환경 변수
-  const blocked = {};
-  for (const pair of (projectSetting(root, "Mock 검증 때 막을 연결") ?? "").split(/\s*,\s*/).filter(Boolean)) {
-    const i = pair.indexOf("=");
-    if (i < 1) stop(`[설정 오류] Mock 검증 때 막을 연결: ${pair} (이름=값 형식)`, 1);
-    blocked[pair.slice(0, i)] = pair.slice(i + 1);
-  }
+  const { env: blocked, invalid } = blockedConnections(root);
+  if (invalid) stop(`[설정 오류] Mock 검증 때 막을 연결: ${invalid} (이름=값 형식)`, 1);
   const port = await freePort();
   base = `http://localhost:${port}`;
   child = spawn(command, { cwd: root, shell: true, detached: process.platform !== "win32", env: { ...process.env, ...blocked, MOCK_MODE: "true", [portEnv]: String(port) } });

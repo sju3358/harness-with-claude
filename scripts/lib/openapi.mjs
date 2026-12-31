@@ -188,6 +188,17 @@ export const validate = (spec, schema, value, at = "$", inComposite = false) => 
   return errors;
 };
 
+// "Mock 검증 때 막을 연결"(이름=값, 쉼표 구분). DB 등에 실수로 연결하면 실패하도록 덮어쓸 환경 변수
+export const blockedConnections = (root) => {
+  const env = {};
+  for (const pair of (projectSetting(root, "Mock 검증 때 막을 연결") ?? "").split(/\s*,\s*/).filter(Boolean)) {
+    const i = pair.indexOf("=");
+    if (i < 1) return { env, invalid: pair };
+    env[pair.slice(0, i)] = pair.slice(i + 1);
+  }
+  return { env };
+};
+
 // docs/project.md의 "- 이름: 값" 줄. 값이 비었거나 괄호 안내문이면 빈 문자열, 줄이 없으면 undefined
 export const projectSetting = (root, name) => {
   const file = join(root, "docs/project.md");

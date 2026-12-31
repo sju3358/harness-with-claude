@@ -11,7 +11,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { lintProject } from "./check-openapi.mjs";
-import { hasSpec, projectSetting, repoRoot } from "./lib/openapi.mjs";
+import { blockedConnections, hasSpec, projectSetting, repoRoot } from "./lib/openapi.mjs";
 
 const root = repoRoot();
 const [stage, feature] = process.argv.slice(2);
@@ -51,7 +51,16 @@ if (stage === "implemented" && !projectSetting(root, "Mock 모드")?.startsWith(
 const { problems, spec, readme } = lintProject(root);
 if (problems.length) stop(`${problems.join("\n")}\n게시 거부: 명세 작성 규칙 문제 ${problems.length}건`, 1);
 
-const input = { id, name: projectSetting(root, "이름") || id, path: root, stage, branch: git("branch", "--show-current"), commit: git("rev-parse", "--short", "HEAD"), openapi: spec, readme };
+// 허브가 켜기 버튼을 만들 수 있게 Mock 실행 방법을 함께 보냄. 검증 여부와 관계없이 설정이 있으면 보냄
+const mockSetting = () => {
+  const command = projectSetting(root, "Mock 실행 명령");
+  if (!command || projectSetting(root, "Mock 모드")?.startsWith("해당 없음")) return undefined;
+  const { env, invalid } = blockedConnections(root);
+  if (invalid) stop(`[설정 오류] Mock 검증 때 막을 연결: ${invalid} (이름=값 형식)`, 1);
+  return { command, portEnv: projectSetting(root, "포트 환경 변수") || undefined, socketPortEnv: projectSetting(root, "Socket.IO 포트 환경 변수") || undefined, env };
+};
+
+const input = { id, name: projectSetting(root, "이름") || id, path: root, stage, branch: git("branch", "--show-current"), commit: git("rev-parse", "--short", "HEAD"), openapi: spec, readme, mock: mockSetting() };
 const res = spawnSync(process.execPath, [command], { input: JSON.stringify(input), encoding: "utf8", timeout: 30_000, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
 let result;
 try {
@@ -61,4 +70,5 @@ try {
 }
 if (res.status !== 0) stop(`허브가 게시를 거부함: ${[result.error, ...(result.detail ?? [])].join("\n")}`, 1);
 console.log(`허브 게시 완료: ${id} (${stage})${result.registered ? ", 허브에 새로 등록함" : ""}, 바뀐 API ${result.changed.length}건`);
+if (result.mockPort) console.log(`허브에 Mock 모드 켜기 등록: 포트 ${result.mockPort}`);
 for (const c of result.changed) console.log(`- ${c.id} ${c.kind}`);

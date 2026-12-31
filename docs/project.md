@@ -56,6 +56,7 @@
 - Mock 모드: (구현 / 해당 없음 (이유))
 - Mock 실행 명령: (예: `./gradlew bootRun`)
 - 포트 환경 변수: (비우면 SERVER_PORT)
+- Socket.IO 포트 환경 변수: (HTTP와 다른 포트를 쓸 때만. 예: SOCKET_PORT)
 - Mock 검증 때 막을 연결: (예: DB_URL=jdbc:postgresql://127.0.0.1:1/none)
 - Mock 인증 헤더: (예: Authorization: Bearer mock)
 
