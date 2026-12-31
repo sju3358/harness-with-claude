@@ -17,7 +17,7 @@ description: API 명세(docs/api/openapi.json, README.md)를 api-hub-with-claude
   - `docs/project.md`의 `API 허브`(`사용`·`사용 안 함`)와 `허브 프로젝트 ID`: `project-init`·`harness-adopt`·`harness-update`에서 사용자에게 확인받은 값
   - 허브 경로: `git config harness.apiHubPath`. PC마다 다르므로 프로젝트 파일에 적지 않는다
 - 허브의 `projects.local.json` 등록과 명세 저장은 허브 경로의 `src/publish.mjs`가 한다. 허브 파일을 직접 고치지 않는다. 허브 서버가 꺼져 있어도 게시된다.
-- Mock 실행 명령이 있으면 두 단계 모두에서 허브에 Mock 모드 켜기 설정이 등록된다. 포트는 허브가 정한다. 실제 DB나 장비에 연결되는 API 모드는 등록하지 않으며, 필요하면 사용자가 허브에 직접 추가한다.
+- Mock 실행 명령이 있으면 두 단계 모두에서 허브에 Mock 모드와 API 모드 켜기 설정이 등록된다. 포트는 허브가 정한다. API 모드는 프로젝트의 설정 파일에 적힌 DB와 장비에 그대로 연결한다.
 - 출력 원문을 보고한다.
   - `허브 게시 완료`: 바뀐 API 목록과 새로 등록됐는지를 함께 전한다.
   - `허브 게시 건너뜀`: `사용 안 함`으로 정한 프로젝트다.

@@ -70,5 +70,5 @@ try {
 }
 if (res.status !== 0) stop(`허브가 게시를 거부함: ${[result.error, ...(result.detail ?? [])].join("\n")}`, 1);
 console.log(`허브 게시 완료: ${id} (${stage})${result.registered ? ", 허브에 새로 등록함" : ""}, 바뀐 API ${result.changed.length}건`);
-if (result.mockPort) console.log(`허브에 Mock 모드 켜기 등록: 포트 ${result.mockPort}`);
+if (result.mockPort) console.log(`허브에 켜기 설정 등록: 포트 ${result.mockPort}`);
 for (const c of result.changed) console.log(`- ${c.id} ${c.kind}`);
